@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zihin Kapanı | Kafa Kırma Oyunu</title>
+<style>
+:root{--bg:#10172a;--panel:#1c2742;--text:#f5f7ff;--muted:#aab5d1;--mint:#65e6c4;--gold:#ffd166;--red:#ff7185}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(circle at top,#293d66,#10172a 65%);color:var(--text);font-family:Arial,sans-serif;display:grid;place-items:center}
+main{width:min(760px,100%)}header{text-align:center;margin-bottom:20px}h1{font-size:clamp(2rem,6vw,3.2rem);color:var(--mint);margin:0}header p{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid #405277;border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 18px 50px #0005}
+.stats{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.pill{background:#111a30;border:1px solid #405277;border-radius:30px;padding:9px 14px;color:var(--muted)}strong{color:var(--gold)}
+.tag{color:var(--mint);font-size:.8rem;letter-spacing:1.5px;text-transform:uppercase;font-weight:bold;margin-top:22px}
+h2{font-size:clamp(1.4rem,4vw,2rem);margin:10px 0 18px}
+#question{background:#111a30;border-left:4px solid var(--mint);border-radius:14px;padding:20px;line-height:1.65;font-size:1.12rem;min-height:105px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.answer{padding:15px;text-align:left;border:1px solid #52658d;border-radius:13px;background:#263653;color:white;font-size:1rem;cursor:pointer}
+.answer:hover{border-color:var(--mint);background:#304568}.answer:disabled{cursor:default}.correct{background:#164b47!important;border-color:var(--mint)!important}.wrong{background:#542b3b!important;border-color:var(--red)!important}
+#feedback{min-height:58px;color:var(--muted);line-height:1.5;margin:16px 0 4px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}.primary,.secondary{padding:13px 17px;border-radius:12px;font-weight:bold;cursor:pointer;font-size:.98rem}.primary{background:var(--mint);color:#102132;border:0}.secondary{background:transparent;color:white;border:1px solid #64789f}.primary:disabled,.secondary:disabled{opacity:.4;cursor:not-allowed}
+footer{text-align:center;color:var(--muted);font-size:.85rem;margin:16px}
+@media(max-width:520px){.answers{grid-template-columns:1fr}.stats{justify-content:center}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>🧠 ZİHİN KAPANI</h1><p>8 bilmecelik özgün mantık mücadelesi — dikkat et, bağlantıyı yakala!</p></header>
+<section class="panel">
+<div class="stats"><div class="pill">Soru: <strong id="progress">1 / 8</strong></div><div class="pill">Puan: <strong id="score">0</strong></div><div class="pill">Seri: <strong id="streak">0</strong> 🔥</div></div>
+<div class="tag" id="category"></div><h2 id="title"></h2><div id="question"></div>
+<div class="answers" id="answers"></div><div id="feedback" aria-live="polite">Doğru cevabı seçerek puan kazan.</div>
+<div class="actions"><button class="primary" id="next" disabled>Sonraki bilmece →</button><button class="secondary" id="hint">İpucu kullan (−2 puan)</button><button class="secondary" id="restart">Baştan başla</button></div>
+</section><footer>Her doğru cevap 10 puan. Üst üste doğru cevaplarda +5 seri bonusu!</footer>
+</main>
+<script>
+const puzzles=[
+{cat:"Dikkat testi",title:"Sepette garanti",q:"Sepette elma, armut ve muz var. Gözlerin kapalıyken aynı türden iki meyveyi kesin almak için en az kaç meyve almalısın?",a:["2","3","4","5"],c:2,h:"En kötü ihtimalle önce her türden birer tane alabilirsin.",why:"İlk üç meyve farklı türde olabilir. Dördüncü meyve mutlaka bu türlerden birini tekrarlar."},
+{cat:"Sayı örüntüsü",title:"Sıradaki sayı ne?",q:"2, 6, 12, 20, 30, ?",a:["36","40","42","44"],c:2,h:"Sayıları ardışık iki tam sayının çarpımı olarak düşün.",why:"Dizi 1×2, 2×3, 3×4, 4×5, 5×6 şeklinde ilerler. Sıradaki 6×7 = 42."},
+{cat:"Kelime oyunu",title:"Bir kelime tuzağı",q:"Hangi kelimeyi yanlış yazmak, onu doğru yazmak anlamına gelir?",a:["Yanlış","Doğru","Hata","Eksik"],c:0,h:"Cevap, sorunun içinde geçen kelimelerden biri.",why:"Bu bir kelime oyunudur: “yanlış” kelimesini yanlış yazmış olursun."},
+{cat:"Mantık",title:"Aynı kardeş",q:"Bir babanın 4 kızı var. Her kızın bir erkek kardeşi var. Ailede en az kaç çocuk vardır?",a:["4","5","8","9"],c:1,h:"Erkek kardeşlerin hepsi aynı kişi olabilir mi?",why:"Dört kızın ortak bir erkek kardeşi olabilir. Toplam 5 çocuk vardır."},
+{cat:"Uzamsal düşünme",title:"Küpün renkleri",q:"Bir küpün karşılıklı yüzleri aynı renge boyanıyor. Bütün yüzleri boyamak için en az kaç farklı renk gerekir?",a:["2","3","4","6"],c:1,h:"Altı yüz, karşılıklı üç çift oluşturur.",why:"Her karşılıklı yüz çifti bir renk alır. Bu nedenle 3 renk yeterlidir."},
+{cat:"Dikkat testi",title:"Saatin açısı",q:"Saat 3:15'i gösterirken akrep ile yelkovan arasındaki küçük açı kaç derecedir?",a:["0°","7,5°","15°","30°"],c:1,h:"Yelkovan 90°'de; akrep ise 3'ü biraz geçmiştir.",why:"Akrep 97,5°'de, yelkovan 90°'dedir. Aralarındaki fark 7,5°."},
+{cat:"İşlem tuzağı",title:"Ucuz görünen top",q:"Bir raket ve bir top toplam 110 TL. Raket toptan 100 TL daha pahalı. Top kaç TL?",a:["5 TL","10 TL","15 TL","20 TL"],c:0,h:"Top x TL ise raket x + 100 TL'dir.",why:"x + (x + 100) = 110. Buradan x = 5 TL çıkar."},
+{cat:"Final meydan okuması",title:"Üç anahtar, bir ampul",q:"Kapalı odada bir ampul, dışarıda üç anahtar var. Yalnızca biri ampulü yakıyor. Odaya yalnızca bir kez girebilirsin. Doğru anahtarı nasıl bulursun?",a:["Anahtarları sırayla açıp bakarım","Birini açıp bekler, kapatır; ikincisini açıp odaya girerim","Üçünü birden açarım","Bulmak imkânsız"],c:1,h:"Ampul yalnızca ışık vermez; çalışırken ısınır da.",why:"İlk anahtarı birkaç dakika açık tutup kapat. İkinciyi aç ve odaya gir. Ampul yanıyorsa ikinci; sönük ama sıcaksa birinci; sönük ve soğuksa üçüncü anahtar."}
+];
+let order=[],index=0,score=0,streak=0,answered=false;
+const el=id=>document.getElementById(id);
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function begin(){order=shuffle(puzzles.map((_,i)=>i));index=0;score=0;streak=0;render()}
+function render(){
+ answered=false;const p=puzzles[order[index]];
+ el("progress").textContent=`${index+1} / ${order.length}`;el("score").textContent=score;el("streak").textContent=streak;
+ el("category").textContent=p.cat;el("title").textContent=p.title;el("question").textContent=p.q;el("feedback").textContent="Doğru cevabı seçerek puan kazan.";
+ el("answers").innerHTML="";
+ p.a.forEach((v,i)=>{const b=document.createElement("button");b.className="answer";b.textContent=String.fromCharCode(65+i)+") "+v;b.onclick=()=>choose(i);el("answers").appendChild(b)});
+ el("next").disabled=true;el("next").textContent=index===order.length-1?"Sonucu gör 🏆":"Sonraki bilmece →";el("hint").disabled=false;
+}
+function choose(i){
+ if(answered)return;answered=true;const p=puzzles[order[index]],buttons=[...el("answers").children];
+ buttons.forEach((b,n)=>{b.disabled=true;if(n===p.c)b.classList.add("correct");if(n===i&&i!==p.c)b.classList.add("wrong")});
+ if(i===p.c){const earned=10+(streak>=2?5:0);score+=earned;streak++;el("feedback").innerHTML=`<b style="color:var(--mint)">Harika! +${earned} puan.</b> ${p.why}`}
+ else{streak=0;el("feedback").innerHTML=`<b style="color:var(--red)">Bu kez olmadı.</b> ${p.why}`}
+ el("score").textContent=score;el("streak").textContent=streak;el("next").disabled=false;el("hint").disabled=true;
+}
+el("hint").onclick=()=>{if(answered)return;const p=puzzles[order[index]];score=Math.max(0,score-2);el("score").textContent=score;el("feedback").textContent="💡 İpucu: "+p.h;el("hint").disabled=true};
+el("next").onclick=()=>{if(index<order.length-1){index++;render()}else finish()};
+function finish(){el("category").textContent="OYUN TAMAMLANDI";el("title").textContent="🏆 Zihin Kapanı'nı bitirdin!";el("question").textContent=`Toplam puanın: ${score}. ${score>=90?"Muhteşem bir zihin!":score>=60?"Çok iyi düşündün!":"Bir tur daha dene; her denemede gelişirsin!"}`;el("answers").innerHTML="";el("feedback").textContent="Sorular yeniden karıştırılarak tekrar oynanabilir.";el("next").disabled=true;el("hint").disabled=true}
+el("restart").onclick=begin;begin();
+</script>
+</body></html>
